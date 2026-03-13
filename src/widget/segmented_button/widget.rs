@@ -1737,7 +1737,7 @@ where
             );
         }
 
-        let rad_0 = THEME.lock().unwrap().cosmic().corner_radii.radius_0;
+        let rad_0 = THEME.read().unwrap().cosmic().corner_radii.radius_0;
 
         let divider_background = Background::Color(
             crate::theme::active()

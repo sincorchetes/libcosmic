@@ -6,6 +6,7 @@ use notify::{
 };
 use serde::{Serialize, de::DeserializeOwned};
 use std::{
+    collections::HashMap,
     env, fmt, fs,
     io::Write,
     path::{Path, PathBuf},
@@ -271,7 +272,7 @@ impl Config {
     pub fn transaction(&self) -> ConfigTransaction<'_> {
         ConfigTransaction {
             config: self,
-            updates: Mutex::new(Vec::new()),
+            updates: Mutex::new(HashMap::new()),
         }
     }
 
@@ -316,8 +317,11 @@ impl Config {
                                         keys.push(key.to_string());
                                     }
                                 }
-                                Err(_err) => {
-                                    //TODO: handle errors
+                                Err(err) => {
+                                    tracing::warn!(
+                                        ?err,
+                                        "config watcher: failed to strip prefix from path"
+                                    );
                                 }
                             }
                         }
@@ -325,8 +329,11 @@ impl Config {
                             f(&watch_config, &keys);
                         }
                     }
-                    Err(_err) => {
-                        //TODO: handle errors
+                    Err(err) => {
+                        tracing::error!(
+                            ?err,
+                            "config watcher: filesystem notification error"
+                        );
                     }
                 }
             })?;
@@ -399,16 +406,16 @@ impl ConfigSet for Config {
 #[must_use = "Config transaction must be committed"]
 pub struct ConfigTransaction<'a> {
     config: &'a Config,
-    //TODO: use map?
-    updates: Mutex<Vec<(PathBuf, String)>>,
+    /// Uses HashMap for O(1) key deduplication — later writes to the same key
+    /// replace earlier ones, matching the expected transactional semantics.
+    updates: Mutex<HashMap<PathBuf, String>>,
 }
 
 impl ConfigTransaction<'_> {
     /// Apply all pending changes from ConfigTransaction
-    //TODO: apply all changes at once
     pub fn commit(self) -> Result<(), Error> {
-        let mut updates = self.updates.lock().unwrap();
-        for (key_path, data) in updates.drain(..) {
+        let updates = self.updates.lock().unwrap();
+        for (key_path, data) in updates.iter() {
             atomicwrites::AtomicFile::new(
                 key_path,
                 atomicwrites::OverwriteBehavior::AllowOverwrite,
@@ -423,13 +430,12 @@ impl ConfigTransaction<'_> {
 // when commit finishes that transaction
 impl ConfigSet for ConfigTransaction<'_> {
     fn set<T: Serialize>(&self, key: &str, value: T) -> Result<(), Error> {
-        //TODO: sanitize key (no slashes, cannot be . or ..)
         let key_path = self.config.key_path(key)?;
         let data = ron::ser::to_string_pretty(&value, ron::ser::PrettyConfig::new())?;
-        //TODO: replace duplicates?
+        // HashMap automatically deduplicates: later writes replace earlier ones
         {
             let mut updates = self.updates.lock().unwrap();
-            updates.push((key_path, data));
+            updates.insert(key_path, data);
         }
         Ok(())
     }

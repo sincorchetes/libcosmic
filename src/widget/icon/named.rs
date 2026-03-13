@@ -76,7 +76,7 @@ impl Named {
             lookup.find()
         };
 
-        let theme = crate::icon_theme::DEFAULT.lock().unwrap();
+        let theme = crate::icon_theme::DEFAULT.read().unwrap();
         let themes = if theme.as_ref() == crate::icon_theme::COSMIC {
             vec![theme.as_ref()]
         } else {

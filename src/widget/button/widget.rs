@@ -518,7 +518,7 @@ impl<'a, Message: 'a + Clone> Widget<Message, crate::Theme, crate::Renderer>
             renderer.with_layer(*viewport, |renderer| {
                 let selection_background = theme.selection_background();
 
-                let c_rad = THEME.lock().unwrap().cosmic().corner_radii;
+                let c_rad = THEME.read().unwrap().cosmic().corner_radii;
 
                 if self.selected {
                     renderer.fill_quad(

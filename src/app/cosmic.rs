@@ -401,10 +401,10 @@ where
         if let Some(style) = self.app.style() {
             style
         } else if self.app.core().window.is_maximized {
-            let theme = THEME.lock().unwrap();
+            let theme = THEME.read().unwrap();
             crate::style::iced::application::style(theme.borrow())
         } else {
-            let theme = THEME.lock().unwrap();
+            let theme = THEME.read().unwrap();
 
             theme::Style {
                 background_color: iced_core::Color::TRANSPARENT,
@@ -484,7 +484,7 @@ where
                 .core()
                 .watch_config::<cosmic_theme::Theme>(
                     if if let ThemeType::System { prefer_dark, .. } =
-                        THEME.lock().unwrap().theme_type
+                        THEME.read().unwrap().theme_type
                     {
                         prefer_dark
                     } else {
@@ -665,7 +665,7 @@ impl<T: Application> Cosmic<T> {
                     use iced_runtime::platform_specific::wayland::CornerRadius;
                     use iced_winit::platform_specific::commands::corner_radius::corner_radius;
 
-                    let theme = THEME.lock().unwrap();
+                    let theme = THEME.read().unwrap();
                     let t = theme.cosmic();
                     let radii = t.radius_s().map(|x| if x < 4.0 { x } else { x + 4.0 });
                     let cur_rad = CornerRadius {
@@ -765,11 +765,11 @@ impl<T: Application> Cosmic<T> {
                     };
                 }
 
-                THEME.lock().unwrap().set_theme(theme.theme_type);
+                THEME.write().unwrap().set_theme(theme.theme_type);
             }
 
             Action::SystemThemeChange(keys, theme) => {
-                let cur_is_dark = THEME.lock().unwrap().theme_type.is_dark();
+                let cur_is_dark = THEME.read().unwrap().theme_type.is_dark();
                 // Ignore updates if the current theme mode does not match.
                 if cur_is_dark != theme.cosmic().is_dark {
                     return iced::Task::none();
@@ -779,7 +779,7 @@ impl<T: Application> Cosmic<T> {
                 self.app.core_mut().system_theme = theme.clone();
                 let portal_accent = self.app.core().portal_accent;
                 {
-                    let mut cosmic_theme = THEME.lock().unwrap();
+                    let mut cosmic_theme = THEME.write().unwrap();
 
                     // Only apply update if the theme is set to load a system theme
                     if let ThemeType::System {
@@ -901,7 +901,7 @@ impl<T: Application> Cosmic<T> {
                 };
             }
             Action::SystemThemeModeChange(keys, mode) => {
-                if match THEME.lock().unwrap().theme_type {
+                if match THEME.read().unwrap().theme_type {
                     ThemeType::System {
                         theme: _,
                         prefer_dark,
@@ -941,7 +941,7 @@ impl<T: Application> Cosmic<T> {
 
                     core.system_theme = new_theme.clone();
                     {
-                        let mut cosmic_theme = THEME.lock().unwrap();
+                        let mut cosmic_theme = THEME.write().unwrap();
 
                         // Only apply update if the theme is set to load a system theme
                         if let ThemeType::System { .. } = cosmic_theme.theme_type {
@@ -1101,7 +1101,7 @@ impl<T: Application> Cosmic<T> {
             #[cfg(feature = "xdg-portal")]
             Action::DesktopSettings(crate::theme::portal::Desktop::ColorScheme(s)) => {
                 use ashpd::desktop::settings::ColorScheme;
-                if match THEME.lock().unwrap().theme_type {
+                if match THEME.read().unwrap().theme_type {
                     ThemeType::System {
                         theme: _,
                         prefer_dark,
@@ -1132,7 +1132,7 @@ impl<T: Application> Cosmic<T> {
                     };
                     core.system_theme = new_theme.clone();
                     {
-                        let mut cosmic_theme = THEME.lock().unwrap();
+                        let mut cosmic_theme = THEME.write().unwrap();
 
                         // Only apply update if the theme is set to load a system theme
                         if let ThemeType::System { theme: _, .. } = cosmic_theme.theme_type {
@@ -1155,7 +1155,7 @@ impl<T: Application> Cosmic<T> {
                 }
 
                 {
-                    let mut cosmic_theme = THEME.lock().unwrap();
+                    let mut cosmic_theme = THEME.write().unwrap();
 
                     // Only apply update if the theme is set to load a system theme
                     if let ThemeType::System {
@@ -1240,7 +1240,7 @@ impl<T: Application> Cosmic<T> {
                     use iced_runtime::platform_specific::wayland::CornerRadius;
                     use iced_winit::platform_specific::commands::corner_radius::corner_radius;
 
-                    let theme = THEME.lock().unwrap();
+                    let theme = THEME.read().unwrap();
                     let t = theme.cosmic();
                     let radii = t.radius_s().map(|x| if x < 4.0 { x } else { x + 4.0 });
                     let cur_rad = CornerRadius {

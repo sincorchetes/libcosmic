@@ -325,7 +325,7 @@ where
         }
 
         let on_update = self.on_update;
-        let spacing = THEME.lock().unwrap().cosmic().spacing;
+        let spacing = THEME.read().unwrap().cosmic().spacing;
 
         let mut inner = column![
             // segmented buttons
@@ -627,7 +627,7 @@ where
         let bounds = canvas_layout.bounds();
         // Draw the handle on the saturation value canvas
 
-        let t = THEME.lock().unwrap().clone();
+        let t = THEME.read().unwrap().clone();
         let t = t.cosmic();
         let handle_radius = f32::from(t.space_xs()) / 2.0;
         let (x, y) = (
@@ -819,7 +819,7 @@ pub fn color_button<'a, Message: Clone + 'static>(
     color: Option<Color>,
     icon_portion: Length,
 ) -> crate::widget::Button<'a, Message> {
-    let spacing = THEME.lock().unwrap().cosmic().spacing;
+    let spacing = THEME.read().unwrap().cosmic().spacing;
 
     button::custom(if color.is_some() {
         Element::from(vertical().height(Length::Fixed(f32::from(spacing.space_s))))

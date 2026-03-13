@@ -58,7 +58,7 @@ impl Text {
 
 impl<Message> Button<'_, Message> {
     pub fn new(text: Text) -> Self {
-        let guard = crate::theme::THEME.lock().unwrap();
+        let guard = crate::theme::THEME.read().unwrap();
         let theme = guard.cosmic();
         Self {
             id: Id::unique(),

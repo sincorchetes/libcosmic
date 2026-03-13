@@ -55,6 +55,10 @@ pub struct DesktopEntryData {
 pub struct DesktopEntryCache {
     locales: Vec<String>,
     entries: Vec<fde::DesktopEntry>,
+    /// O(1) app_id → index lookup, matching cosmic-comp's approach of indexed
+    /// lookups for frequently accessed data. Rebuilt on `refresh()` and updated
+    /// on `insert()`.
+    id_index: std::collections::HashMap<String, usize>,
 }
 
 #[cfg(not(windows))]
@@ -63,11 +67,21 @@ impl DesktopEntryCache {
         Self {
             locales,
             entries: Vec::new(),
+            id_index: std::collections::HashMap::new(),
         }
     }
 
     pub fn from_entries(locales: Vec<String>, entries: Vec<fde::DesktopEntry>) -> Self {
-        Self { locales, entries }
+        let id_index = entries
+            .iter()
+            .enumerate()
+            .map(|(i, e)| (e.id().to_string(), i))
+            .collect();
+        Self {
+            locales,
+            entries,
+            id_index,
+        }
     }
 
     pub fn ensure_loaded(&mut self) {
@@ -80,18 +94,33 @@ impl DesktopEntryCache {
         self.entries = fde::Iter::new(fde::default_paths())
             .filter_map(|p| fde::DesktopEntry::from_path(p, Some(&self.locales)).ok())
             .collect();
+        self.rebuild_index();
+    }
+
+    /// Rebuild the id_index from scratch after a refresh.
+    fn rebuild_index(&mut self) {
+        self.id_index.clear();
+        self.id_index.reserve(self.entries.len());
+        for (i, entry) in self.entries.iter().enumerate() {
+            self.id_index.insert(entry.id().to_string(), i);
+        }
     }
 
     pub fn insert(&mut self, entry: fde::DesktopEntry) {
-        if self
-            .entries
-            .iter()
-            .any(|existing| existing.id() == entry.id())
-        {
+        let id = entry.id().to_string();
+        if self.id_index.contains_key(&id) {
             return;
         }
-
+        let idx = self.entries.len();
         self.entries.push(entry);
+        self.id_index.insert(id, idx);
+    }
+
+    /// O(1) lookup by app_id using the index.
+    pub fn get_by_id(&self, app_id: &str) -> Option<&fde::DesktopEntry> {
+        self.id_index
+            .get(app_id)
+            .and_then(|&idx| self.entries.get(idx))
     }
 
     pub fn locales(&self) -> &[String] {
@@ -816,7 +845,7 @@ pub async fn spawn_desktop_exec<S, I, K, V>(
     // https://systemd.io/DESKTOP_ENVIRONMENTS
     //
     // Similar to what Gnome sets, for now.
-    if let Some(pid) = crate::process::spawn(cmd).await {
+    if let Ok(pid) = crate::process::spawn(cmd).await {
         #[cfg(feature = "desktop-systemd-scope")]
         if let Ok(session) = zbus::Connection::session().await {
             if let Ok(systemd_manager) = SystemdMangerProxy::new(&session).await {

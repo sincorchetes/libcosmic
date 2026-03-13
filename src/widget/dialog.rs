@@ -110,7 +110,7 @@ impl<'a, Message: Clone + 'static> From<Dialog<'a, Message>> for Element<'a, Mes
             space_s,
             space_xxs,
             ..
-        } = theme::THEME.lock().unwrap().cosmic().spacing;
+        } = theme::THEME.read().unwrap().cosmic().spacing;
 
         let mut content_col = widget::column::with_capacity(3 + dialog.controls.len() * 2);
 

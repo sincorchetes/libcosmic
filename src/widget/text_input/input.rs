@@ -90,7 +90,7 @@ pub fn search_input<'a, Message>(
 where
     Message: Clone + 'static,
 {
-    let spacing = THEME.lock().unwrap().cosmic().space_xxs();
+    let spacing = THEME.read().unwrap().cosmic().space_xxs();
 
     TextInput::new(placeholder, value)
         .padding([0, spacing])
@@ -115,7 +115,7 @@ pub fn secure_input<'a, Message>(
 where
     Message: Clone + 'static,
 {
-    let spacing = THEME.lock().unwrap().cosmic().space_xxs();
+    let spacing = THEME.read().unwrap().cosmic().space_xxs();
     let mut input = TextInput::new(placeholder, value)
         .padding([0, spacing])
         .style(crate::theme::TextInput::Default)
@@ -158,7 +158,7 @@ pub fn inline_input<'a, Message>(
 where
     Message: Clone + 'static,
 {
-    let spacing = THEME.lock().unwrap().cosmic().space_xxs();
+    let spacing = THEME.read().unwrap().cosmic().space_xxs();
 
     TextInput::new(placeholder, value)
         .style(crate::theme::TextInput::Inline)
@@ -224,7 +224,7 @@ where
     /// - a placeholder,
     /// - the current value
     pub fn new(placeholder: impl Into<Cow<'a, str>>, value: impl Into<Cow<'a, str>>) -> Self {
-        let spacing = THEME.lock().unwrap().cosmic().space_xxs();
+        let spacing = THEME.read().unwrap().cosmic().space_xxs();
 
         let v: Cow<'a, str> = value.into();
         TextInput {
@@ -1146,7 +1146,7 @@ pub fn layout<Message>(
     tree: &mut Tree,
 ) -> layout::Node {
     let limits = limits.width(width);
-    let spacing = THEME.lock().unwrap().cosmic().space_xxs();
+    let spacing = THEME.read().unwrap().cosmic().space_xxs();
     let mut nodes = Vec::with_capacity(3);
 
     let text_pos = if let Some(label) = label {
@@ -2327,7 +2327,7 @@ pub fn draw<'a, Message>(
     let text_width = state.value.min_width();
     let actual_width = text_width.max(text_bounds.width);
 
-    let radius_0 = THEME.lock().unwrap().cosmic().corner_radii.radius_0.into();
+    let radius_0 = THEME.read().unwrap().cosmic().corner_radii.radius_0.into();
     #[cfg(feature = "wayland")]
     let handling_dnd_offer = !matches!(state.dnd_offer, DndOfferState::None);
     #[cfg(not(feature = "wayland"))]

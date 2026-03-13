@@ -15,7 +15,7 @@ use cosmic_theme::Spacing;
 use cosmic_theme::ThemeMode;
 use iced_futures::Subscription;
 use iced_runtime::{Appearance, DefaultStyle};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, RwLock};
 pub use style::*;
 
 pub type CosmicColor = ::palette::rgb::Srgba;
@@ -47,7 +47,10 @@ pub static TRANSPARENT_COMPONENT: LazyLock<Component> = LazyLock::new(|| Compone
     disabled_border: CosmicColor::new(0.0, 0.0, 0.0, 0.0),
 });
 
-pub(crate) static THEME: Mutex<Theme> = Mutex::new(Theme {
+/// Global active theme. Uses `RwLock` instead of `Mutex` to allow concurrent
+/// reads from multiple render threads without contention — matching the
+/// `parking_lot::RwLock` pattern used in cosmic-comp for shared state.
+pub(crate) static THEME: RwLock<Theme> = RwLock::new(Theme {
     theme_type: ThemeType::Dark,
     layer: cosmic_theme::Layer::Background,
 });
@@ -56,14 +59,14 @@ pub(crate) static THEME: Mutex<Theme> = Mutex::new(Theme {
 #[inline]
 #[allow(clippy::missing_panics_doc)]
 pub fn active() -> Theme {
-    THEME.lock().unwrap().clone()
+    THEME.read().unwrap().clone()
 }
 
 /// Currently-defined theme type.
 #[inline]
 #[allow(clippy::missing_panics_doc)]
 pub fn active_type() -> ThemeType {
-    THEME.lock().unwrap().theme_type.clone()
+    THEME.read().unwrap().theme_type.clone()
 }
 
 /// Preferred interface spacing parameters defined by the active theme.

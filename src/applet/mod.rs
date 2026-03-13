@@ -598,7 +598,7 @@ pub fn run<App: Application>(flags: App::Flags) -> iced::Result {
 
 #[must_use]
 pub fn style() -> iced::theme::Style {
-    let theme = crate::theme::THEME.lock().unwrap();
+    let theme = crate::theme::THEME.read().unwrap();
     iced::theme::Style {
         background_color: Color::from_rgba(0.0, 0.0, 0.0, 0.0),
         text_color: theme.cosmic().on_bg_color().into(),
@@ -624,7 +624,7 @@ pub fn padded_control<'a, Message>(
 }
 
 pub fn menu_control_padding() -> Padding {
-    let guard = THEME.lock().unwrap();
+    let guard = THEME.read().unwrap();
     let cosmic = guard.cosmic();
     [cosmic.space_xxs(), cosmic.space_m()].into()
 }

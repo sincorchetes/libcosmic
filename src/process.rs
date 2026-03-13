@@ -9,6 +9,17 @@ use std::process::{Command, Stdio, exit};
 #[cfg(feature = "tokio")]
 use tokio::io::AsyncReadExt;
 
+/// Errors that can occur when spawning a detached process.
+#[derive(Debug, thiserror::Error)]
+pub enum SpawnError {
+    #[error("failed to create pipe: {0}")]
+    Pipe(io::Error),
+    #[error("fork failed: {0}")]
+    Fork(io::Error),
+    #[error("failed to read child PID from pipe")]
+    PipeRead,
+}
+
 async fn read_from_pipe(read: OwnedFd) -> Option<u32> {
     #[cfg(feature = "tokio")]
     {
@@ -34,8 +45,12 @@ async fn read_from_pipe(read: OwnedFd) -> Option<u32> {
 }
 
 /// Performs a double fork with setsid to spawn and detach a command.
+///
+/// Returns `Ok(pid)` on success, or a structured [`SpawnError`] on failure.
+/// Uses `tracing::error!` for logging (matching cosmic-comp's logging patterns)
+/// instead of raw `println!`.
 #[cold]
-pub async fn spawn(mut command: Command) -> Option<u32> {
+pub async fn spawn(mut command: Command) -> Result<u32, SpawnError> {
     // NOTE: Windows platform is not supported
     command
         .stdin(Stdio::null())
@@ -44,25 +59,23 @@ pub async fn spawn(mut command: Command) -> Option<u32> {
 
     // Handle Linux
     #[cfg(all(unix, not(target_os = "macos")))]
-    let Ok((read, write)) = rustix::pipe::pipe_with(rustix::pipe::PipeFlags::CLOEXEC) else {
-        return None;
-    };
+    let (read, write) = rustix::pipe::pipe_with(rustix::pipe::PipeFlags::CLOEXEC)
+        .map_err(|e| SpawnError::Pipe(e.into()))?;
 
     // Handle macOS
     #[cfg(target_os = "macos")]
-    let Ok((read, write)) = rustix::pipe::pipe() else {
-        return None;
-    };
+    let (read, write) = rustix::pipe::pipe()
+        .map_err(|e| SpawnError::Pipe(e.into()))?;
 
     match unsafe { libc::fork() } {
         // Parent process
         1.. => {
             // Drop copy of write end, then read PID from pipe
             drop(write);
-            let pid = read_from_pipe(read).await;
+            let pid = read_from_pipe(read).await.ok_or(SpawnError::PipeRead)?;
             // wait to prevent zombie
             _ = rustix::process::wait(rustix::process::WaitOptions::empty());
-            pid
+            Ok(pid)
         }
 
         // Child process
@@ -77,12 +90,16 @@ pub async fn spawn(mut command: Command) -> Option<u32> {
         }
 
         ..=-1 => {
-            println!(
-                "failed to fork and spawn command: {}",
-                io::Error::last_os_error()
-            );
-
-            None
+            let err = io::Error::last_os_error();
+            tracing::error!("failed to fork and spawn command: {err}");
+            Err(SpawnError::Fork(err))
         }
     }
+}
+
+/// Legacy compatibility wrapper that returns `Option<u32>`.
+/// Prefer [`spawn`] for new code.
+#[cold]
+pub async fn spawn_compat(command: Command) -> Option<u32> {
+    spawn(command).await.ok()
 }

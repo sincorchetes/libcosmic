@@ -31,7 +31,7 @@ pub fn icon<'a, Message>(handle: impl Into<Handle>) -> Button<'a, Message> {
 
 impl<Message> Button<'_, Message> {
     pub fn new(icon: Icon) -> Self {
-        let guard = crate::theme::THEME.lock().unwrap();
+        let guard = crate::theme::THEME.read().unwrap();
         let theme = guard.cosmic();
         let padding = theme.space_xxs();
 
@@ -59,7 +59,7 @@ impl<Message> Button<'_, Message> {
 
     /// Applies the **Extra Small** button size preset.
     pub fn extra_small(mut self) -> Self {
-        let guard = crate::theme::THEME.lock().unwrap();
+        let guard = crate::theme::THEME.read().unwrap();
         let theme = guard.cosmic();
 
         self.font_size = 14;
@@ -74,7 +74,7 @@ impl<Message> Button<'_, Message> {
 
     /// Applies the **Medium** button size preset.
     pub fn medium(mut self) -> Self {
-        let guard = crate::theme::THEME.lock().unwrap();
+        let guard = crate::theme::THEME.read().unwrap();
         let theme = guard.cosmic();
 
         self.font_size = 24;
@@ -89,7 +89,7 @@ impl<Message> Button<'_, Message> {
 
     /// Applies the **Large** button size preset.
     pub fn large(mut self) -> Self {
-        let guard = crate::theme::THEME.lock().unwrap();
+        let guard = crate::theme::THEME.read().unwrap();
         let theme = guard.cosmic();
 
         self.font_size = 28;
@@ -104,7 +104,7 @@ impl<Message> Button<'_, Message> {
 
     /// Applies the **Extra Large** button size preset.
     pub fn extra_large(mut self) -> Self {
-        let guard = crate::theme::THEME.lock().unwrap();
+        let guard = crate::theme::THEME.read().unwrap();
         let theme = guard.cosmic();
         let padding = theme.space_xs();
 

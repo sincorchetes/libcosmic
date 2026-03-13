@@ -48,7 +48,7 @@ pub(crate) fn iced_settings<App: Application>(
         crate::icon_theme::set_default(crate::config::icon_theme());
     }
 
-    THEME.lock().unwrap().set_theme(settings.theme.theme_type);
+    THEME.write().unwrap().set_theme(settings.theme.theme_type);
 
     if settings.no_main_window {
         core.main_window = Some(iced::window::Id::NONE);
